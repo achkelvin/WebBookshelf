@@ -6,7 +6,7 @@ const DELETED_EVENT = "deleted-book";
 const books = [];
 
 const isStorageExist = () => {
-  if (typeof Storage === undefined) {
+  if (typeof Storage === "undefined") {
     alert("Browser kamu tidak mendukung web storage");
     return false;
   }
