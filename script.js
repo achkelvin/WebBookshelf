@@ -6,7 +6,7 @@ const DELETED_EVENT = "deleted-book";
 const books = [];
 
 const isStorageExist = () => {
-  if (typeof Storage === undefined) {
+  if (typeof Storage === "undefined") {
     alert("Browser kamu tidak mendukung web storage");
     return false;
   }
@@ -28,6 +28,8 @@ document.addEventListener(RENDER_EVENT, () => {
       finishedBook.append(bookElement);
     }
   }
+
+  searchBook();
 });
 
 const loadDataFromStorage = () => {
@@ -42,62 +44,27 @@ const loadDataFromStorage = () => {
   document.dispatchEvent(new Event(RENDER_EVENT));
 };
 
-const saveData = () => {
+const persistBooks = (eventName) => {
   if (isStorageExist()) {
-    const parsed = JSON.stringify(books);
-    localStorage.setItem(STORAGE_KEY, parsed);
-    document.dispatchEvent(new Event(SAVED_EVENT));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    document.dispatchEvent(new Event(eventName));
   }
 };
 
-document.addEventListener(SAVED_EVENT, () => {
+const showToast = (message) => {
   const elementCustomAlert = document.createElement("div");
   elementCustomAlert.classList.add("alert");
-  elementCustomAlert.innerText = "Saved";
+  elementCustomAlert.innerText = message;
 
   document.body.insertBefore(elementCustomAlert, document.body.children[0]);
   setTimeout(() => {
     elementCustomAlert.remove();
   }, 3000);
-});
-
-document.addEventListener(MOVED_EVENT, () => {
-  const elementCustomAlert = document.createElement("div");
-  elementCustomAlert.classList.add("alert");
-  elementCustomAlert.innerText = "Moved";
-
-  document.body.insertBefore(elementCustomAlert, document.body.children[0]);
-  setTimeout(() => {
-    elementCustomAlert.remove();
-  }, 3000);
-});
-
-document.addEventListener(DELETED_EVENT, () => {
-  const elementCustomAlert = document.createElement("div");
-  elementCustomAlert.classList.add("alert");
-  elementCustomAlert.innerText = "Deleted";
-
-  document.body.insertBefore(elementCustomAlert, document.body.children[0]);
-  setTimeout(() => {
-    elementCustomAlert.remove();
-  }, 3000);
-});
-
-const moveData = () => {
-  if (isStorageExist()) {
-    const parsed = JSON.stringify(books);
-    localStorage.setItem(STORAGE_KEY, parsed);
-    document.dispatchEvent(new Event(MOVED_EVENT));
-  }
 };
 
-const deleteData = () => {
-  if (isStorageExist()) {
-    const parsed = JSON.stringify(books);
-    localStorage.setItem(STORAGE_KEY, parsed);
-    document.dispatchEvent(new Event(DELETED_EVENT));
-  }
-};
+document.addEventListener(SAVED_EVENT, () => showToast("Saved"));
+document.addEventListener(MOVED_EVENT, () => showToast("Moved"));
+document.addEventListener(DELETED_EVENT, () => showToast("Deleted"));
 
 const addBook = () => {
   const bookTitle = document.getElementById("judul");
@@ -126,13 +93,25 @@ const addBook = () => {
   bookHasFinished.checked = false;
 
   document.dispatchEvent(new Event(RENDER_EVENT));
-  saveData();
+  persistBooks(SAVED_EVENT);
+};
+
+const makeActionButton = (label, className, onClick) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.classList.add(className);
+  button.innerText = label;
+  button.addEventListener("click", onClick);
+  return button;
 };
 
 const makeBookElement = (bookObject) => {
+  const elementBookYear = document.createElement("span");
+  elementBookYear.innerText = `(${bookObject.year})`;
+
   const elementBookTitle = document.createElement("p");
   elementBookTitle.classList.add("item-title");
-  elementBookTitle.innerHTML = `${bookObject.title} <span>(${bookObject.year})</span>`;
+  elementBookTitle.append(`${bookObject.title} `, elementBookYear);
 
   const elementBookAuthor = document.createElement("p");
   elementBookAuthor.classList.add("item-writer");
@@ -142,53 +121,26 @@ const makeBookElement = (bookObject) => {
   descContainer.classList.add("item-desc");
   descContainer.append(elementBookTitle, elementBookAuthor);
 
+  const toggleBtn = bookObject.isComplete
+    ? makeActionButton("Belum selesai", "kembalikan-btn", () =>
+        returnBookFromFinished(bookObject.id)
+      )
+    : makeActionButton("Selesai", "selesai-btn", () =>
+        addBookToFinished(bookObject.id)
+      );
+
+  const deleteBtn = makeActionButton("Hapus", "hapus-btn", () =>
+    deleteBook(bookObject.id)
+  );
+
   const actionContainer = document.createElement("div");
   actionContainer.classList.add("item-action");
+  actionContainer.append(toggleBtn, deleteBtn);
 
   const container = document.createElement("div");
   container.classList.add("item");
-  container.append(descContainer);
   container.setAttribute("id", `book-${bookObject.id}`);
-
-  if (bookObject.isComplete) {
-    const returnBtn = document.createElement("button");
-    returnBtn.classList.add("kembalikan-btn");
-    returnBtn.innerHTML = `<button type="submit" class="kembalikan-btn">Belum selesai</button>`;
-
-    returnBtn.addEventListener("click", () => {
-      returnBookFromFinished(bookObject.id);
-    });
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.classList.add("hapus-btn");
-    deleteBtn.innerHTML = `<button type="submit" class="hapus-btn">Hapus</button>`;
-
-    deleteBtn.addEventListener("click", () => {
-      deleteBook(bookObject.id);
-    });
-
-    actionContainer.append(returnBtn, deleteBtn);
-    container.append(actionContainer);
-  } else {
-    const finishBtn = document.createElement("button");
-    finishBtn.classList.add("selesai-btn");
-    finishBtn.innerHTML = `<button type="submit" class="selesai-btn">Selesai</button>`;
-
-    finishBtn.addEventListener("click", () => {
-      addBookToFinished(bookObject.id);
-    });
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.classList.add("hapus-btn");
-    deleteBtn.innerHTML = `<button type="submit" class="hapus-btn">Hapus</button>`;
-
-    deleteBtn.addEventListener("click", () => {
-      deleteBook(bookObject.id);
-    });
-
-    actionContainer.append(finishBtn, deleteBtn);
-    container.append(actionContainer);
-  }
+  container.append(descContainer, actionContainer);
 
   return container;
 };
@@ -200,7 +152,7 @@ const addBookToFinished = (bookId) => {
 
   bookTarget.isComplete = true;
   document.dispatchEvent(new Event(RENDER_EVENT));
-  moveData();
+  persistBooks(MOVED_EVENT);
 };
 
 const returnBookFromFinished = (bookId) => {
@@ -210,7 +162,7 @@ const returnBookFromFinished = (bookId) => {
 
   bookTarget.isComplete = false;
   document.dispatchEvent(new Event(RENDER_EVENT));
-  moveData();
+  persistBooks(MOVED_EVENT);
 };
 
 const deleteBook = (bookId) => {
@@ -220,28 +172,14 @@ const deleteBook = (bookId) => {
 
   books.splice(bookTarget, 1);
   document.dispatchEvent(new Event(RENDER_EVENT));
-  deleteData();
+  persistBooks(DELETED_EVENT);
 };
 
-const findBook = (bookId) => {
-  for (const bookItem of books) {
-    if (bookItem.id === bookId) {
-      return bookItem;
-    }
-  }
+const findBook = (bookId) =>
+  books.find((bookItem) => bookItem.id === bookId) ?? null;
 
-  return null;
-};
-
-const findBookIndex = (bookId) => {
-  for (const index in books) {
-    if (books[index].id === bookId) {
-      return index;
-    }
-  }
-
-  return -1;
-};
+const findBookIndex = (bookId) =>
+  books.findIndex((bookItem) => bookItem.id === bookId);
 
 document.addEventListener("DOMContentLoaded", () => {
   if (isStorageExist()) {
