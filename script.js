@@ -28,6 +28,8 @@ document.addEventListener(RENDER_EVENT, () => {
       finishedBook.append(bookElement);
     }
   }
+
+  searchBook();
 });
 
 const loadDataFromStorage = () => {
