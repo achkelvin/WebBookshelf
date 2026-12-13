@@ -44,62 +44,27 @@ const loadDataFromStorage = () => {
   document.dispatchEvent(new Event(RENDER_EVENT));
 };
 
-const saveData = () => {
+const persistBooks = (eventName) => {
   if (isStorageExist()) {
-    const parsed = JSON.stringify(books);
-    localStorage.setItem(STORAGE_KEY, parsed);
-    document.dispatchEvent(new Event(SAVED_EVENT));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    document.dispatchEvent(new Event(eventName));
   }
 };
 
-document.addEventListener(SAVED_EVENT, () => {
+const showToast = (message) => {
   const elementCustomAlert = document.createElement("div");
   elementCustomAlert.classList.add("alert");
-  elementCustomAlert.innerText = "Saved";
+  elementCustomAlert.innerText = message;
 
   document.body.insertBefore(elementCustomAlert, document.body.children[0]);
   setTimeout(() => {
     elementCustomAlert.remove();
   }, 3000);
-});
-
-document.addEventListener(MOVED_EVENT, () => {
-  const elementCustomAlert = document.createElement("div");
-  elementCustomAlert.classList.add("alert");
-  elementCustomAlert.innerText = "Moved";
-
-  document.body.insertBefore(elementCustomAlert, document.body.children[0]);
-  setTimeout(() => {
-    elementCustomAlert.remove();
-  }, 3000);
-});
-
-document.addEventListener(DELETED_EVENT, () => {
-  const elementCustomAlert = document.createElement("div");
-  elementCustomAlert.classList.add("alert");
-  elementCustomAlert.innerText = "Deleted";
-
-  document.body.insertBefore(elementCustomAlert, document.body.children[0]);
-  setTimeout(() => {
-    elementCustomAlert.remove();
-  }, 3000);
-});
-
-const moveData = () => {
-  if (isStorageExist()) {
-    const parsed = JSON.stringify(books);
-    localStorage.setItem(STORAGE_KEY, parsed);
-    document.dispatchEvent(new Event(MOVED_EVENT));
-  }
 };
 
-const deleteData = () => {
-  if (isStorageExist()) {
-    const parsed = JSON.stringify(books);
-    localStorage.setItem(STORAGE_KEY, parsed);
-    document.dispatchEvent(new Event(DELETED_EVENT));
-  }
-};
+document.addEventListener(SAVED_EVENT, () => showToast("Saved"));
+document.addEventListener(MOVED_EVENT, () => showToast("Moved"));
+document.addEventListener(DELETED_EVENT, () => showToast("Deleted"));
 
 const addBook = () => {
   const bookTitle = document.getElementById("judul");
@@ -128,7 +93,7 @@ const addBook = () => {
   bookHasFinished.checked = false;
 
   document.dispatchEvent(new Event(RENDER_EVENT));
-  saveData();
+  persistBooks(SAVED_EVENT);
 };
 
 const makeActionButton = (label, className, onClick) => {
@@ -187,7 +152,7 @@ const addBookToFinished = (bookId) => {
 
   bookTarget.isComplete = true;
   document.dispatchEvent(new Event(RENDER_EVENT));
-  moveData();
+  persistBooks(MOVED_EVENT);
 };
 
 const returnBookFromFinished = (bookId) => {
@@ -197,7 +162,7 @@ const returnBookFromFinished = (bookId) => {
 
   bookTarget.isComplete = false;
   document.dispatchEvent(new Event(RENDER_EVENT));
-  moveData();
+  persistBooks(MOVED_EVENT);
 };
 
 const deleteBook = (bookId) => {
@@ -207,28 +172,14 @@ const deleteBook = (bookId) => {
 
   books.splice(bookTarget, 1);
   document.dispatchEvent(new Event(RENDER_EVENT));
-  deleteData();
+  persistBooks(DELETED_EVENT);
 };
 
-const findBook = (bookId) => {
-  for (const bookItem of books) {
-    if (bookItem.id === bookId) {
-      return bookItem;
-    }
-  }
+const findBook = (bookId) =>
+  books.find((bookItem) => bookItem.id === bookId) ?? null;
 
-  return null;
-};
-
-const findBookIndex = (bookId) => {
-  for (const index in books) {
-    if (books[index].id === bookId) {
-      return index;
-    }
-  }
-
-  return -1;
-};
+const findBookIndex = (bookId) =>
+  books.findIndex((bookItem) => bookItem.id === bookId);
 
 document.addEventListener("DOMContentLoaded", () => {
   if (isStorageExist()) {
