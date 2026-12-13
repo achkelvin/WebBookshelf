@@ -129,10 +129,22 @@ const addBook = () => {
   saveData();
 };
 
+const makeActionButton = (label, className, onClick) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.classList.add(className);
+  button.innerText = label;
+  button.addEventListener("click", onClick);
+  return button;
+};
+
 const makeBookElement = (bookObject) => {
+  const elementBookYear = document.createElement("span");
+  elementBookYear.innerText = `(${bookObject.year})`;
+
   const elementBookTitle = document.createElement("p");
   elementBookTitle.classList.add("item-title");
-  elementBookTitle.innerHTML = `${bookObject.title} <span>(${bookObject.year})</span>`;
+  elementBookTitle.append(`${bookObject.title} `, elementBookYear);
 
   const elementBookAuthor = document.createElement("p");
   elementBookAuthor.classList.add("item-writer");
@@ -142,53 +154,26 @@ const makeBookElement = (bookObject) => {
   descContainer.classList.add("item-desc");
   descContainer.append(elementBookTitle, elementBookAuthor);
 
+  const toggleBtn = bookObject.isComplete
+    ? makeActionButton("Belum selesai", "kembalikan-btn", () =>
+        returnBookFromFinished(bookObject.id)
+      )
+    : makeActionButton("Selesai", "selesai-btn", () =>
+        addBookToFinished(bookObject.id)
+      );
+
+  const deleteBtn = makeActionButton("Hapus", "hapus-btn", () =>
+    deleteBook(bookObject.id)
+  );
+
   const actionContainer = document.createElement("div");
   actionContainer.classList.add("item-action");
+  actionContainer.append(toggleBtn, deleteBtn);
 
   const container = document.createElement("div");
   container.classList.add("item");
-  container.append(descContainer);
   container.setAttribute("id", `book-${bookObject.id}`);
-
-  if (bookObject.isComplete) {
-    const returnBtn = document.createElement("button");
-    returnBtn.classList.add("kembalikan-btn");
-    returnBtn.innerHTML = `<button type="submit" class="kembalikan-btn">Belum selesai</button>`;
-
-    returnBtn.addEventListener("click", () => {
-      returnBookFromFinished(bookObject.id);
-    });
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.classList.add("hapus-btn");
-    deleteBtn.innerHTML = `<button type="submit" class="hapus-btn">Hapus</button>`;
-
-    deleteBtn.addEventListener("click", () => {
-      deleteBook(bookObject.id);
-    });
-
-    actionContainer.append(returnBtn, deleteBtn);
-    container.append(actionContainer);
-  } else {
-    const finishBtn = document.createElement("button");
-    finishBtn.classList.add("selesai-btn");
-    finishBtn.innerHTML = `<button type="submit" class="selesai-btn">Selesai</button>`;
-
-    finishBtn.addEventListener("click", () => {
-      addBookToFinished(bookObject.id);
-    });
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.classList.add("hapus-btn");
-    deleteBtn.innerHTML = `<button type="submit" class="hapus-btn">Hapus</button>`;
-
-    deleteBtn.addEventListener("click", () => {
-      deleteBook(bookObject.id);
-    });
-
-    actionContainer.append(finishBtn, deleteBtn);
-    container.append(actionContainer);
-  }
+  container.append(descContainer, actionContainer);
 
   return container;
 };
