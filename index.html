@@ -20,7 +20,7 @@
     </nav>
     <main>
         <div class="form-container container-lg p-5 my-5 bg-dark text-white">
-            <h2 class="title">Masukkan Buku Baru</h2>
+            <h2 class="title" id="formTitle">Masukkan Buku Baru</h2>
             <form id="formDataBuku" action="" method="post">
                 <div class="form-group mb-3 mt-3">
                     <label for="judul" class="form-label">Judul</label>
@@ -41,6 +41,7 @@
                     <input class="form-check-input" type="checkbox" name="isRead" id="isRead">
                 </div>
                 <button type="submit" class="submit-btn btn btn-outline-light">Simpan</button>
+                <button type="button" class="cancel-edit-btn btn btn-outline-secondary hidden">Batal</button>
             </form>
         </div>
 

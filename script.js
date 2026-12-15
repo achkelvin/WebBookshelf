@@ -3,6 +3,7 @@ const STORAGE_KEY = "BOOKSHELF_APPS";
 const SAVED_EVENT = "saved-book";
 const MOVED_EVENT = "moved-book";
 const DELETED_EVENT = "deleted-book";
+const UPDATED_EVENT = "updated-book";
 const books = [];
 
 const isStorageExist = () => {
@@ -65,6 +66,7 @@ const showToast = (message) => {
 document.addEventListener(SAVED_EVENT, () => showToast("Saved"));
 document.addEventListener(MOVED_EVENT, () => showToast("Moved"));
 document.addEventListener(DELETED_EVENT, () => showToast("Deleted"));
+document.addEventListener(UPDATED_EVENT, () => showToast("Updated"));
 
 const getBookFormFields = () => ({
   title: document.getElementById("judul"),
@@ -97,6 +99,57 @@ const addBook = () => {
 
   document.dispatchEvent(new Event(RENDER_EVENT));
   persistBooks(SAVED_EVENT);
+};
+
+let editingBookId = null;
+
+const setFormMode = (isEditing) => {
+  document.getElementById("formTitle").innerText = isEditing
+    ? "Ubah Data Buku"
+    : "Masukkan Buku Baru";
+  document.querySelector(".submit-btn").innerText = isEditing
+    ? "Perbarui"
+    : "Simpan";
+  document
+    .querySelector(".cancel-edit-btn")
+    .classList.toggle("hidden", !isEditing);
+};
+
+const startEditBook = (bookId) => {
+  const bookTarget = findBook(bookId);
+
+  if (bookTarget == null) return;
+
+  const fields = getBookFormFields();
+  fields.title.value = bookTarget.title;
+  fields.author.value = bookTarget.author;
+  fields.year.value = bookTarget.year;
+  fields.isComplete.checked = bookTarget.isComplete;
+
+  editingBookId = bookId;
+  setFormMode(true);
+  fields.title.focus();
+};
+
+const stopEditBook = () => {
+  editingBookId = null;
+  resetBookForm();
+  setFormMode(false);
+};
+
+const updateBook = () => {
+  const bookTarget = findBook(editingBookId);
+
+  if (bookTarget == null) {
+    stopEditBook();
+    return;
+  }
+
+  Object.assign(bookTarget, readBookForm());
+  stopEditBook();
+
+  document.dispatchEvent(new Event(RENDER_EVENT));
+  persistBooks(UPDATED_EVENT);
 };
 
 const makeActionButton = (label, className, onClick) => {
@@ -132,13 +185,17 @@ const makeBookElement = (bookObject) => {
         addBookToFinished(bookObject.id)
       );
 
+  const editBtn = makeActionButton("Ubah", "ubah-btn", () =>
+    startEditBook(bookObject.id)
+  );
+
   const deleteBtn = makeActionButton("Hapus", "hapus-btn", () =>
     deleteBook(bookObject.id)
   );
 
   const actionContainer = document.createElement("div");
   actionContainer.classList.add("item-action");
-  actionContainer.append(toggleBtn, deleteBtn);
+  actionContainer.append(toggleBtn, editBtn, deleteBtn);
 
   const container = document.createElement("div");
   container.classList.add("item");
@@ -173,6 +230,8 @@ const deleteBook = (bookId) => {
 
   if (bookTarget === -1) return;
 
+  if (editingBookId === bookId) stopEditBook();
+
   books.splice(bookTarget, 1);
   document.dispatchEvent(new Event(RENDER_EVENT));
   persistBooks(DELETED_EVENT);
@@ -192,8 +251,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const simpanForm = document.getElementById("formDataBuku");
   simpanForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    addBook();
+    if (editingBookId === null) {
+      addBook();
+    } else {
+      updateBook();
+    }
   });
+
+  document
+    .querySelector(".cancel-edit-btn")
+    .addEventListener("click", stopEditBook);
 
   const searchForm = document.getElementById("formSearch");
   searchForm.addEventListener("submit", (event) => {
