@@ -189,9 +189,11 @@ const makeBookElement = (bookObject) => {
     startEditBook(bookObject.id)
   );
 
-  const deleteBtn = makeActionButton("Hapus", "hapus-btn", () =>
-    deleteBook(bookObject.id)
-  );
+  const deleteBtn = makeActionButton("Hapus", "hapus-btn", () => {
+    if (confirm(`Hapus "${bookObject.title}" dari rak?`)) {
+      deleteBook(bookObject.id);
+    }
+  });
 
   const actionContainer = document.createElement("div");
   actionContainer.classList.add("item-action");
