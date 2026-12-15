@@ -8,7 +8,8 @@ without a backend.
 
 - Add a book with title, author, year and whether you have finished it
 - Move books between **Belum selesai dibaca** (unread) and **Selesai dibaca** (finished)
-- Delete books
+- Edit a book's title, author, year or status with **Ubah** (cancel with **Batal**)
+- Delete books, with a confirmation prompt first
 - Search by title; the filter stays applied while you edit the shelves
 
 ## Run locally
