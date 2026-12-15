@@ -66,31 +66,34 @@ document.addEventListener(SAVED_EVENT, () => showToast("Saved"));
 document.addEventListener(MOVED_EVENT, () => showToast("Moved"));
 document.addEventListener(DELETED_EVENT, () => showToast("Deleted"));
 
+const getBookFormFields = () => ({
+  title: document.getElementById("judul"),
+  author: document.getElementById("penulis"),
+  year: document.getElementById("tahun"),
+  isComplete: document.getElementById("isRead"),
+});
+
+const readBookForm = () => {
+  const fields = getBookFormFields();
+  return {
+    title: fields.title.value.trim(),
+    author: fields.author.value.trim(),
+    year: Number(fields.year.value),
+    isComplete: fields.isComplete.checked,
+  };
+};
+
+const resetBookForm = () => {
+  const fields = getBookFormFields();
+  fields.title.value = "";
+  fields.author.value = "";
+  fields.year.value = "";
+  fields.isComplete.checked = false;
+};
+
 const addBook = () => {
-  const bookTitle = document.getElementById("judul");
-  const bookAuthor = document.getElementById("penulis");
-  const bookYear = document.getElementById("tahun");
-  const bookHasFinished = document.getElementById("isRead");
-  let bookStatus;
-
-  if (bookHasFinished.checked) {
-    bookStatus = true;
-  } else {
-    bookStatus = false;
-  }
-
-  books.push({
-    id: +new Date(),
-    title: bookTitle.value,
-    author: bookAuthor.value,
-    year: Number(bookYear.value),
-    isComplete: bookStatus,
-  });
-
-  bookTitle.value = null;
-  bookAuthor.value = null;
-  bookYear.value = null;
-  bookHasFinished.checked = false;
+  books.push({ id: +new Date(), ...readBookForm() });
+  resetBookForm();
 
   document.dispatchEvent(new Event(RENDER_EVENT));
   persistBooks(SAVED_EVENT);
